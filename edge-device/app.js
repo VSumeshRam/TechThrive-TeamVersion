@@ -308,7 +308,7 @@ function loadUserDashboard() {
 
 // --- 8. DYNAMIC ZERO-KNOWLEDGE CATALOG (AES-256) ---
 
-// 🔥 PASTE YOUR NGROK URL HERE (Keep the quotes, remove trailing slash) 🔥
+// 🔥 PASTE YOUR NGROK URL OR LOCALHOST HERE (Keep the quotes, remove trailing slash) 🔥
 const SERVER_URL = "http://localhost:3000";
 
 // The baked-in hardware Master Key (Matches the Teacher Portal)
