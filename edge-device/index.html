@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Thrive Edge Node</title>
+    <style>
+        body {
+            font-family: system-ui;
+            padding: 20px;
+            background: #121212;
+            color: #e0e0e0;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: #2d2d2d;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 16px;
+        }
+
+        .btn:hover {
+            background: #3d3d3d;
+            border-color: #00ffcc;
+        }
+
+        .action-btn {
+            background: #00ffcc;
+            color: #121212;
+            font-weight: bold;
+            border: none;
+            text-align: center;
+        }
+
+        .action-btn:hover {
+            background: #00ccaa;
+        }
+
+        input {
+            width: 95%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 4px;
+        }
+
+        #terminal {
+            display: none;
+        }
+
+        h2 {
+            color: #00ffcc;
+            margin-top: 0;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+            font-size: 18px;
+        }
+
+        #quiz-container,
+        #results-container,
+        #catalog-container,
+        #video-container,
+        #student-alert {
+            display: none;
+        }
+
+        #student-alert {
+            background: #ffaa00;
+            color: #000;
+            padding: 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="student-alert"></div>
+
+    <div id="login-container" class="card" style="display: block;">
+        <h2>Offline Edge Login</h2>
+        <p>Access your secure local profile. Cloud sync is disabled.</p>
+        <input type="text" id="username" placeholder="Student Username (e.g., student1)">
+        <input type="password" id="pin" placeholder="4-Digit PIN">
+        <button class="btn action-btn" onclick="handleLogin()">Login / Create Profile</button>
+    </div>
+
+    <div id="quiz-container" class="card">
+        <h2>Diagnostic Matrix (<span id="q-counter">1</span>/25)</h2>
+        <p id="question-text">Loading...</p>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="results-container" class="card">
+        <h2>Profile: <span id="display-user" style="color:#fff;"></span></h2>
+
+        <p style="font-size: 14px; color: #aaaaaa; border-bottom: 1px solid #333; padding-bottom: 10px;">
+            Total Diagnostic Runs: <span id="attempt-count"
+                style="color: #00ffcc; font-weight: bold; font-size: 18px;">0</span>
+        </p>
+
+        <div id="profile-stats"></div>
+
+        <h3 style="color: #ffaa00; margin-top: 20px;">Targeted Modules:</h3>
+        <div id="recommendations-list"></div>
+
+        <button class="btn" onclick="retakeQuiz()"
+            style="background: #0288d1; font-weight: bold; text-align: center; margin-top: 20px;">↻ Retake Adaptive
+            Diagnostic</button>
+        <button class="btn" onclick="showCatalog()"
+            style="background: #ab47bc; font-weight: bold; text-align: center;">Browse Entire Library</button>
+        <button class="btn" onclick="logout()"
+            style="background: #ff3333; font-weight: bold; text-align: center; margin-top: 10px;">Log Out</button>
+    </div>
+
+    <div id="catalog-container" class="card">
+        <h2>Offline Library</h2>
+        <div id="catalog-list"></div>
+        <button class="btn action-btn" onclick="showProfile()">Back to Profile</button>
+    </div>
+
+    <div id="video-container" class="card">
+        <h2>Decrypted Module</h2>
+        <video id="lesson-video" controls style="width: 100%; border-radius: 4px; background: #000;"></video>
+        <button class="btn action-btn" onclick="closeVideo()" style="margin-top: 15px;">Close Video</button>
+    </div>
+
+    <div id="terminal">
+        > Device Secure. Awaiting local credentials...<br>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Portal - Secure Upload</title>
+    <style>
+        body {
+            font-family: system-ui;
+            padding: 40px;
+            background: #f4f7f6;
+            color: #333;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        input,
+        button,
+        select {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #ab47bc;
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #8e24aa;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #ab47bc;
+        }
+
+        #log {
+            background: #222;
+            color: #00ffcc;
+            font-family: monospace;
+            padding: 10px;
+            height: 150px;
+            overflow-y: auto;
+            font-size: 12px;
+            margin-top: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>Teacher Admin Portal</h2>
+        <p>Authenticate and upload encrypted modules.</p>
+
+        <input type="password" id="admin-key" placeholder="Admin API Key (e.g., TechThrive_Admin_2026)">
+        <input type="text" id="topic" placeholder="Module Name (e.g., Math_1)">
+        <input type="file" id="video-file" accept="video/mp4">
+
+        <button onclick="processAndUpload()">Encrypt & Upload to Hub</button>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        // 🔥 UPDATE THIS TO YOUR NGROK URL 🔥
+        // Example: "http://localhost:3000" or your ngrok url
+        const SERVER_URL = "http://localhost:3000";
+
+        function logMsg(msg) {
+            // Silenced the annoying UI terminal! It now logs quietly in the background.
+            console.log(msg);
+        }
+
+        // The baked-in hardware Master Key (Never sent over the network)
+        async function getSchoolKey() {
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.digest('SHA-256', enc.encode("TechThrive_Master_Hardware_Key"));
+            return await window.crypto.subtle.importKey("raw", keyMaterial, { name: "AES-GCM" }, false, ["encrypt"]);
+        }
+
+        async function processAndUpload() {
+            const apiKey = document.getElementById('admin-key').value.trim();
+            const moduleName = document.getElementById('topic').value.trim();
+            const fileInput = document.getElementById('video-file').files[0];
+
+            if (!apiKey || !fileInput || !moduleName) return alert("Fill all fields and select a video.");
+
+            const encoder = new TextEncoder();
+
+            // 1. Hash the module name to get our "999" (the network identifier)
+            const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoder.encode(moduleName));
+            const networkHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 16);
+
+            logMsg(`Network Routing Hash: ${networkHash}`);
+
+            // 2. Encrypt the literal string name using AES-256
+            const schoolKey = await getSchoolKey();
+            const iv = window.crypto.getRandomValues(new Uint8Array(12));
+
+            const encryptedNameBuffer = await window.crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv },
+                schoolKey,
+                encoder.encode(moduleName)
+            );
+
+            const metaPayload = new Uint8Array(iv.length + encryptedNameBuffer.byteLength);
+            metaPayload.set(iv, 0);
+            metaPayload.set(new Uint8Array(encryptedNameBuffer), iv.length);
+
+            // 3. STRICT ERROR CHECKING: Upload encrypted name
+            const metaRes = await fetch(`${SERVER_URL}/upload/${networkHash}_meta.dat`, {
+                method: 'POST',
+                headers: { 'x-teacher-key': apiKey, 'Content-Type': 'application/octet-stream' },
+                body: metaPayload
+            });
+
+            if (!metaRes.ok) {
+                alert(`[ERROR] Server rejected upload! Status: ${metaRes.status}. Check API Key.`);
+                return; // Stop the code!
+            }
+            logMsg(`[SECURE] Encrypted title deployed as ${networkHash}_meta.dat`);
+
+            // 4. STRICT ERROR CHECKING: Slice and upload video chunks
+            const arrayBuffer = await fileInput.arrayBuffer();
+            const chunkSize = 1024 * 1024; // 1MB chunks
+            const totalChunks = Math.ceil(arrayBuffer.byteLength / chunkSize);
+
+            logMsg(`Encrypting and slicing video into ${totalChunks} secure chunks...`);
+
+            for (let i = 0; i < totalChunks; i++) {
+                const rawChunk = arrayBuffer.slice(i * chunkSize, Math.min((i + 1) * chunkSize, arrayBuffer.byteLength));
+                const chunkIv = window.crypto.getRandomValues(new Uint8Array(12));
+
+                const encryptedChunkBuffer = await window.crypto.subtle.encrypt(
+                    { name: "AES-GCM", iv: chunkIv },
+                    schoolKey,
+                    rawChunk
+                );
+
+                const securePayload = new Uint8Array(chunkIv.length + encryptedChunkBuffer.byteLength);
+                securePayload.set(chunkIv, 0);
+                securePayload.set(new Uint8Array(encryptedChunkBuffer), chunkIv.length);
+
+                const chunkRes = await fetch(`${SERVER_URL}/upload/${networkHash}_${i}.dat`, {
+                    method: 'POST',
+                    headers: { 'x-teacher-key': apiKey, 'Content-Type': 'application/octet-stream' },
+                    body: securePayload
+                });
+
+                if (!chunkRes.ok) {
+                    alert(`[ERROR] Chunk ${i} failed. Status: ${chunkRes.status}`);
+                    return; // Stop the code!
+                }
+                logMsg(`   -> Locked and uploaded slice: ${i}`);
+            }
+
+            // Clean popup alert for the teacher!
+            alert(`✅ Upload Complete! Module "${moduleName}" securely deployed.`);
+        }
+    </script>
+</body>
+
+</html>
